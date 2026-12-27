@@ -1,6 +1,18 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const KahrabaLinkApp());
+import 'supabase_config.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+
+  runApp(const KahrabaLinkApp());
+}
 
 const navy = Color(0xFF102544);
 const blue = Color(0xFF1769AA);

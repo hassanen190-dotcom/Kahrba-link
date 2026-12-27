@@ -278,3 +278,16 @@ class _AccountRow extends StatelessWidget {
     );
   }
 }
+class LoginPage extends StatelessWidget {
+  const LoginPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('تسجيل الدخول')),
+      body: const Center(
+        child: Text('صفحة تسجيل الدخول - قيد التطوير'),
+      ),
+    );
+  }
+}

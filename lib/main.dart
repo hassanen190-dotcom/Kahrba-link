@@ -194,10 +194,21 @@ class _RequestPageState extends State<RequestPage> {
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: const [
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children:  [
     SectionTitle('حسابي'),
     SizedBox(height: 12),
-    _AccountRow(icon: Icons.person, title: 'تسجيل الدخول / إنشاء حساب'),
+    _AccountRow(
+  icon: Icons.person,
+  title: 'تسجيل الدخول / إنشاء حساب',
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoginPage(),
+      ),
+    );
+  },
+),
     _AccountRow(icon: Icons.business, title: 'تسجيل كمورد'),
     _AccountRow(icon: Icons.receipt_long, title: 'طلباتي وعروض الأسعار'),
     _AccountRow(icon: Icons.support_agent, title: 'الدعم والمساعدة'),
@@ -244,8 +255,26 @@ class ProductTile extends StatelessWidget {
 }
 
 class _AccountRow extends StatelessWidget {
-  final IconData icon; final String title;
-  const _AccountRow({required this.icon, required this.title});
+  final IconData icon;
+  final String title;
+  final VoidCallback? onTap;
+
+  const _AccountRow({
+    required this.icon,
+    required this.title,
+    this.onTap,
+  });
+
   @override
-  Widget build(BuildContext context) => Card(elevation: 0, child: ListTile(leading: Icon(icon, color: blue), title: Text(title), trailing: const Icon(Icons.chevron_left)));
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      child: ListTile(
+        leading: Icon(icon, color: blue),
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: onTap,
+      ),
+    );
+  }
 }

@@ -278,15 +278,152 @@ class _AccountRow extends StatelessWidget {
     );
   }
 }
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+  bool isLoading = false;
+  bool isSignUp = false;
+
+  Future<void> submit() async {
+    setState(() => isLoading = true);
+
+    try {
+      if (isSignUp) {
+        await Supabase.instance.client.auth.signUp(
+          email: emailController.text.trim(),
+          password: passwordController.text,
+        );
+      } else {
+        await Supabase.instance.client.auth.signInWithPassword(
+          email: emailController.text.trim(),
+          password: passwordController.text,
+        );
+      }
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isSignUp
+                ? 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني إذا طُلب ذلك.'
+                : 'تم تسجيل الدخول بنجاح',
+          ),
+        ),
+      );
+
+      if (!isSignUp) {
+        Navigator.pop(context);
+      }
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('حدث خطأ: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> resetPassword() async {
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        emailController.text.trim(),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إرسال رابط استعادة كلمة المرور')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('حدث خطأ: $e')),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('تسجيل الدخول')),
-      body: const Center(
-        child: Text('صفحة تسجيل الدخول - قيد التطوير'),
+      appBar: AppBar(
+        title: const Text('تسجيل الدخول'),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              const Icon(Icons.electrical_services, size: 65, color: blue),
+              const SizedBox(height: 20),
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'البريد الإلكتروني',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.email),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'كلمة المرور',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.lock),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: isLoading ? null : submit,
+                  child: Text(
+                    isLoading
+                        ? 'جاري التنفيذ...'
+                        : isSignUp
+                            ? 'إنشاء حساب'
+                            : 'دخول',
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() => isSignUp = !isSignUp);
+                },
+                child: Text(
+                  isSignUp
+                      ? 'لديك حساب؟ سجل الدخول'
+                      : 'إنشاء حساب جديد',
+                ),
+              ),
+              TextButton(
+                onPressed: resetPassword,
+                child: const Text('نسيت كلمة المرور؟'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

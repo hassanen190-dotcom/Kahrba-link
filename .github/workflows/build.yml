@@ -20,6 +20,11 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android .
 
+      - name: Allow internet access
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q android.permission.INTERNET $M || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' $M
+
       - name: Get dependencies
         run: flutter pub get
 

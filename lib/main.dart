@@ -211,8 +211,32 @@ class _LoginPageState extends State<LoginPage> {
   final passwordController = TextEditingController();
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
+  static const types = {'individual': 'فرد', 'technician': 'فني', 'contractor': 'مقاول', 'trader': 'تاجر', 'company': 'شركة'};
+  String customerType = 'individual';
+  final extra = {
+    for (final k in ['business_name', 'commercial_register', 'tax_number', 'city', 'address', 'technician_specialty'])
+      k: TextEditingController(),
+  };
   bool isLoading = false;
   bool isSignUp = false;
+
+  bool get isBusiness => ['contractor', 'trader', 'company'].contains(customerType);
+
+  List<String> get visibleKeys => [
+        if (isBusiness) ...['business_name', 'commercial_register', 'tax_number'],
+        if (customerType == 'technician') 'technician_specialty',
+        'city',
+        'address',
+      ];
+
+  static const labels = {
+    'business_name': 'اسم النشاط / الشركة',
+    'commercial_register': 'السجل التجاري (اختياري)',
+    'tax_number': 'الرقم الضريبي (اختياري)',
+    'technician_specialty': 'تخصص الفني',
+    'city': 'المدينة',
+    'address': 'العنوان',
+  };
 
   Future<void> submit() async {
     setState(() => isLoading = true);
@@ -222,7 +246,12 @@ class _LoginPageState extends State<LoginPage> {
         await Supabase.instance.client.auth.signUp(
           email: emailController.text.trim(),
           password: passwordController.text,
-          data: {'full_name': nameController.text.trim(), 'phone': phoneController.text.trim()},
+          data: {
+            'full_name': nameController.text.trim(),
+            'phone': phoneController.text.trim(),
+            'customer_type': customerType,
+            for (final k in visibleKeys) k: extra[k]!.text.trim(),
+          },
         );
       } else {
         await Supabase.instance.client.auth.signInWithPassword(
@@ -284,6 +313,9 @@ class _LoginPageState extends State<LoginPage> {
     passwordController.dispose();
     nameController.dispose();
     phoneController.dispose();
+    for (final c in extra.values) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -305,6 +337,17 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 16),
                 TextField(controller: phoneController, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الموبايل', border: OutlineInputBorder())),
                 const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  value: customerType,
+                  decoration: const InputDecoration(labelText: 'نوع العميل', border: OutlineInputBorder()),
+                  items: [for (final t in types.entries) DropdownMenuItem(value: t.key, child: Text(t.value))],
+                  onChanged: (v) => setState(() => customerType = v!),
+                ),
+                const SizedBox(height: 16),
+                for (final k in visibleKeys) ...[
+                  TextField(key: ValueKey(k), controller: extra[k], decoration: InputDecoration(labelText: labels[k], border: const OutlineInputBorder())),
+                  const SizedBox(height: 16),
+                ],
               ],
               TextField(
                 controller: emailController,

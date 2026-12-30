@@ -63,27 +63,121 @@ class CatalogPage extends StatelessWidget {
       );
 }
 
-class ProductsPage extends StatelessWidget {
+class ProductsPage extends StatefulWidget {
   final String id, name;
   const ProductsPage({super.key, required this.id, required this.name});
   @override
+  State<ProductsPage> createState() => _ProductsPageState();
+}
+
+String brandOf(Map p) => p['catalog_brands']?['name'] ?? 'بدون ماركة';
+
+String? metalOf(Map p) {
+  final n = p['name'] as String;
+  if (n.contains('نحاس')) return 'نحاس';
+  if (n.contains('ألومنيوم')) return 'ألومنيوم';
+  return null;
+}
+
+String? coresOf(Map p) {
+  final n = p['name'] as String;
+  if (n.startsWith('سلك')) return 'Single core';
+  final m = RegExp(r'(\d+)×[\d.]+(\+)?').firstMatch(n);
+  if (m == null) return null;
+  if (m[2] != null) return '${m[1]}.5 core';
+  return m[1] == '2' ? 'Double core' : '${m[1]} core';
+}
+
+String? typeOf(Map p) {
+  final n = p['name'] as String;
+  for (final t in ['مسلح', 'ترمو', 'مجدول', 'شعر']) {
+    if (n.contains(t)) return t;
+  }
+  return n.startsWith('سلك') ? 'سلك مصمت' : null;
+}
+
+class _ProductsPageState extends State<ProductsPage> {
+  static const filters = <String, String? Function(Map)>{
+    'الماركة': brandOf,
+    'المعدن': metalOf,
+    'عدد القلوب': coresOf,
+    'النوع': typeOf,
+  };
+  final Map<String, String?> chosen = {};
+  String search = '';
+
+  // Supabase returns at most 1000 rows per request, so load in pages.
+  Future<List<Map<String, dynamic>>> load() async {
+    final all = <Map<String, dynamic>>[];
+    while (true) {
+      final rows = await db.from('catalog_products')
+          .select('name, unit, catalog_brands(name)')
+          .eq('category_id', widget.id).eq('is_active', true)
+          .order('sku')
+          .range(all.length, all.length + 999);
+      all.addAll(rows);
+      if (rows.length < 1000) return all;
+    }
+  }
+
+  bool matches(Map p, [String? skip]) => filters.entries.every((f) =>
+      f.key == skip || chosen[f.key] == null || f.value(p) == chosen[f.key]);
+
+  @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(name)),
+        appBar: AppBar(title: Text(widget.name)),
         body: Loader(
-          load: () => db.from('catalog_products')
-              .select('name, unit, description, catalog_brands(name)')
-              .eq('category_id', id).eq('is_active', true).order('name'),
+          load: load,
           empty: 'لا توجد منتجات في هذا القسم بعد',
-          builder: (rows) => ListView(padding: const EdgeInsets.all(16), children: [
-            for (final p in rows)
-              Card(
-                child: ListTile(
-                  title: Text(p['name']),
-                  subtitle: Text([p['catalog_brands']?['name'], p['description']]
-                      .whereType<String>().join(' • ')),
+          builder: (rows) {
+            final q = search.trim().replaceAll(RegExp('[*xX]'), '×');
+            final shown = rows.where((p) => matches(p) && (p['name'] as String).contains(q)).toList();
+            return Column(children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(children: [
+                  TextField(
+                    decoration: const InputDecoration(hintText: 'ابحث بالمقاس، مثال 4×16', prefixIcon: Icon(Icons.search), border: OutlineInputBorder()),
+                    onChanged: (v) => setState(() => search = v),
+                  ),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (final f in filters.entries)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 12),
+                          child: DropdownButton<String?>(
+                            value: chosen[f.key],
+                            hint: Text(f.key),
+                            items: [
+                              DropdownMenuItem<String?>(value: null, child: Text('${f.key}: الكل')),
+                              for (final o in {
+                                ...rows.where((p) => matches(p, f.key)).map(f.value).whereType<String>(),
+                                if (chosen[f.key] != null) chosen[f.key]!,
+                              })
+                                DropdownMenuItem<String?>(value: o, child: Text(o)),
+                            ],
+                            onChanged: (v) => setState(() => chosen[f.key] = v),
+                          ),
+                        ),
+                    ]),
+                  ),
+                  Text('${shown.length} صنف'),
+                ]),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: shown.length,
+                  itemBuilder: (_, i) => Card(
+                    child: ListTile(
+                      title: Text(shown[i]['name']),
+                      subtitle: Text('${brandOf(shown[i])} • ${shown[i]['unit']}'),
+                    ),
+                  ),
                 ),
               ),
-          ]),
+            ]);
+          },
         ),
       );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'live.dart';
 import 'supabase_config.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -109,12 +110,6 @@ class HomePage extends StatelessWidget {
           Expanded(child: CategoryTile(icon: Icons.lightbulb_outline, title: 'إضاءة')),
         ]),
         const SizedBox(height: 22),
-        const SectionTitle('منتجات مميزة'),
-        const SizedBox(height: 12),
-        const ProductTile(name: 'كابل نحاس 4×16 مم', brand: 'مثال توضيحي • غير متاح للشراء', price: 'اطلب عرض سعر', icon: Icons.cable),
-        const ProductTile(name: 'كشاف LED صناعي 150W', brand: 'مثال توضيحي • غير متاح للشراء', price: 'اطلب عرض سعر', icon: Icons.light),
-        const SizedBox(height: 14),
-        const Text('نسخة تجريبية: المنتجات والأسعار المعروضة بيانات توضيحية.', style: TextStyle(color: Colors.black54, fontSize: 12)),
       ],
     );
   }
@@ -132,89 +127,32 @@ class _SearchBox extends StatelessWidget {
   );
 }
 
-class CatalogPage extends StatelessWidget {
-  const CatalogPage({super.key});
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: const [
-    SectionTitle('كتالوج المنتجات'),
-    SizedBox(height: 8),
-    Text('اختر القسم لاستعراض المنتجات المتاحة من الموردين المعتمدين.'),
-    SizedBox(height: 14),
-    CategoryTile(icon: Icons.cable, title: 'الكابلات والأسلاك'),
-    SizedBox(height: 10),
-    CategoryTile(icon: Icons.lightbulb_outline, title: 'الإضاءة'),
-    SizedBox(height: 18),
-    ProductTile(name: 'كابل نحاس 4×16 مم', brand: 'بيانات تجريبية', price: 'السعر حسب عرض المورد', icon: Icons.cable),
-    ProductTile(name: 'كشاف LED صناعي 150W', brand: 'بيانات تجريبية', price: 'السعر حسب عرض المورد', icon: Icons.light),
-  ]);
-}
-
-class RequestPage extends StatefulWidget {
-  const RequestPage({super.key});
-  @override
-  State<RequestPage> createState() => _RequestPageState();
-}
-class _RequestPageState extends State<RequestPage> {
-  final product = TextEditingController();
-  final qty = TextEditingController();
-  final details = TextEditingController();
-  String category = 'كابلات';
-  @override
-  void dispose() { product.dispose(); qty.dispose(); details.dispose(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-    const SectionTitle('اطلب عرض سعر'),
-    const SizedBox(height: 8),
-    const Text('اكتب احتياجك وسيتمكن الموردون المعتمدون من تقديم عروضهم بعد ربط التطبيق بالنظام.'),
-    const SizedBox(height: 18),
-    DropdownButtonFormField<String>(
-      value: category,
-      decoration: const InputDecoration(labelText: 'القسم', border: OutlineInputBorder()),
-      items: const [DropdownMenuItem(value: 'كابلات', child: Text('كابلات')), DropdownMenuItem(value: 'إضاءة', child: Text('إضاءة'))],
-      onChanged: (v) => setState(() => category = v ?? 'كابلات'),
-    ),
-    const SizedBox(height: 12),
-    TextField(controller: product, decoration: const InputDecoration(labelText: 'اسم المنتج / المواصفة', border: OutlineInputBorder())),
-    const SizedBox(height: 12),
-    TextField(controller: qty, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'الكمية ووحدة القياس', border: OutlineInputBorder())),
-    const SizedBox(height: 12),
-    TextField(controller: details, maxLines: 4, decoration: const InputDecoration(labelText: 'تفاصيل إضافية', border: OutlineInputBorder())),
-    const SizedBox(height: 16),
-    FilledButton.icon(
-      onPressed: () => showDialog(context: context, builder: (_) => AlertDialog(
-        title: const Text('نموذج تجريبي'),
-        content: const Text('تم اختبار واجهة الطلب فقط. إرسال الطلب فعلياً يحتاج ربط قاعدة البيانات وتسجيل الدخول.'),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
-      )),
-      icon: const Icon(Icons.send), label: const Text('إرسال طلب تجريبي'),
-    ),
-  ]);
-}
-
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
+
+  void open(BuildContext context, Widget page) => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => Directionality(textDirection: TextDirection.rtl, child: page)),
+      );
+
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children:  [
-    SectionTitle('حسابي'),
-    SizedBox(height: 12),
-    _AccountRow(
-  icon: Icons.person,
-  title: 'تسجيل الدخول / إنشاء حساب',
-  onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>  LoginPage(),
-      ),
-    );
-  },
-),
-    _AccountRow(icon: Icons.business, title: 'تسجيل كمورد'),
-    _AccountRow(icon: Icons.receipt_long, title: 'طلباتي وعروض الأسعار'),
-    _AccountRow(icon: Icons.support_agent, title: 'الدعم والمساعدة'),
-    SizedBox(height: 18),
-    Text('بوابة الإدارة والمورد ستُفعّل بعد ربط الحسابات والصلاحيات.', style: TextStyle(color: Colors.black54)),
-  ]);
+  Widget build(BuildContext context) => StreamBuilder(
+        stream: db.auth.onAuthStateChange,
+        builder: (context, _) {
+          final user = db.auth.currentUser;
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            const SectionTitle('حسابي'),
+            const SizedBox(height: 12),
+            if (user == null)
+              _AccountRow(icon: Icons.person, title: 'تسجيل الدخول / إنشاء حساب', onTap: () => open(context, const LoginPage()))
+            else ...[
+              Text(user.email ?? ''),
+              _AccountRow(icon: Icons.receipt_long, title: 'طلباتي وعروض الأسعار', onTap: () => open(context, const MyRequestsPage())),
+              _AccountRow(icon: Icons.logout, title: 'تسجيل الخروج', onTap: () => db.auth.signOut()),
+            ],
+          ]);
+        },
+      );
 }
 
 class SectionTitle extends StatelessWidget {
@@ -234,23 +172,6 @@ class CategoryTile extends StatelessWidget {
       Icon(icon, size: 34, color: blue), const SizedBox(height: 8),
       Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
     ])),
-  );
-}
-
-class ProductTile extends StatelessWidget {
-  final String name, brand, price; final IconData icon;
-  const ProductTile({required this.name, required this.brand, required this.price, required this.icon, super.key});
-  @override
-  Widget build(BuildContext context) => Card(
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 10),
-    child: ListTile(
-      leading: CircleAvatar(backgroundColor: const Color(0xFFE4EFF9), child: Icon(icon, color: blue)),
-      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text('$brand\n$price'),
-      isThreeLine: true,
-      trailing: const Icon(Icons.chevron_left),
-    ),
   );
 }
 
@@ -288,6 +209,8 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final nameController = TextEditingController();
+  final phoneController = TextEditingController();
   bool isLoading = false;
   bool isSignUp = false;
 
@@ -299,6 +222,7 @@ class _LoginPageState extends State<LoginPage> {
         await Supabase.instance.client.auth.signUp(
           email: emailController.text.trim(),
           password: passwordController.text,
+          data: {'full_name': nameController.text.trim(), 'phone': phoneController.text.trim()},
         );
       } else {
         await Supabase.instance.client.auth.signInWithPassword(
@@ -358,6 +282,8 @@ class _LoginPageState extends State<LoginPage> {
   void dispose() {
     emailController.dispose();
     passwordController.dispose();
+    nameController.dispose();
+    phoneController.dispose();
     super.dispose();
   }
 
@@ -374,6 +300,12 @@ class _LoginPageState extends State<LoginPage> {
             children: [
               const Icon(Icons.electrical_services, size: 65, color: blue),
               const SizedBox(height: 20),
+              if (isSignUp) ...[
+                TextField(controller: nameController, decoration: const InputDecoration(labelText: 'الاسم', border: OutlineInputBorder())),
+                const SizedBox(height: 16),
+                TextField(controller: phoneController, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم الموبايل', border: OutlineInputBorder())),
+                const SizedBox(height: 16),
+              ],
               TextField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
